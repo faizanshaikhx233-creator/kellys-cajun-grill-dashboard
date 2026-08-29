@@ -383,53 +383,13 @@ const state={branches:new Set(BRANCHES),from:null,to:null};
 
 /* ---- sample data generator ---- */
 function seed(){
-  BRANCHES.forEach(b=>{ DATA.dinein[b]={}; });
-  const base={ 'Dubai Mall':{Talabat:1900,Noon:1150,Deliveroo:1350,Careem:820,Keeta:980,Zomato:760,Foodics:640},
-               'Mall of Emirates':{Talabat:1400,Noon:880,Deliveroo:1050,Careem:600,Keeta:720,Zomato:560,Foodics:470},
-               'DCC':{Talabat:1280,Noon:760,Deliveroo:900,Careem:520,Keeta:650,Zomato:480,Foodics:390} };
-  const dineBase={'Dubai Mall':2600,'Mall of Emirates':1950,'DCC':1500};
-  const week={1:1.25,2:0.9,3:0.95,4:1.0,5:1.1,6:1.45,0:1.5};
-  for(let b of BRANCHES){
-    DATA.sales[b]={};
-    PLATFORMS.forEach(p=>{ DATA.sales[b][p]={}; const perOrder=base[b][p]/18;
-      for(let d=0; d<28; d++){
-        const date=new Date('2026-07-01T00:00:00Z'); date.setUTCDate(date.getUTCDate()+d);
-        const iso=date.toISOString().slice(0,10); const wd=date.getUTCDay();
-        const orders=Math.round(14 + (Math.random()*8) + (week[wd]-1)*10);
-        const gross=Math.round(orders*perOrder*(0.9+Math.random()*0.35));
-        const cancelled=Math.floor(Math.random()*3);
-        DATA.sales[b][p][iso]={gross,orders,cancelled,refunded: cancelled&&Math.random()<0.5? gross*0.06:0};
-      }
-    });
-    let dg=0;
-    for(let d=0; d<28; d++){
-      const date=new Date('2026-07-01T00:00:00Z'); date.setUTCDate(date.getUTCDate()+d);
-      const iso=date.toISOString().slice(0,10); const wd=date.getUTCDay();
-      const v=Math.round(dineBase[b]*(0.85+Math.random()*0.4)*(week[wd]||1));
-      DATA.dinein[b][iso]=v; dg+=v;
-    }
-  }
-  // Talabat campaigns boosting sales on campaign days
-  DATA.campaigns=[
-    {id:1,platform:'Talabat',branch:'All Branches',start:'2026-07-05',end:'2026-07-14',name:'Summer Combo Promo',code:'KCSUM',spend:4500,active:true,sales:22500},
-    {id:2,platform:'Noon',branch:'Dubai Mall',start:'2026-07-08',end:null,name:'Noon Food Festival',code:'KCNOON',spend:3000,active:true,sales:15800},
-    {id:3,platform:'Deliveroo',branch:'All Branches',start:'2026-07-01',end:null,name:'Free Delivery Weekend',code:'KCDELIV',spend:2600,active:true,sales:13200}
-  ];
-  DATA.discounts=[
-    {id:1,name:'10% Off Combo Meals',platform:'All Platforms',branch:'All Branches',type:'Percent off',value:10,start:'2026-07-01',end:null,active:true,sales:7600},
-    {id:2,name:'AED 15 Off Order AED 75+',platform:'Talabat',branch:'All Branches',type:'Fixed amount off',value:15,start:'2026-07-03',end:'2026-07-20',active:true,sales:4100},
-    {id:3,name:'Student Lunch 20%',platform:'Dine-in',branch:'Dubai Mall',type:'Percent off',value:20,start:'2026-07-06',end:null,active:true,sales:2900}
-  ];
-  // Apply boost: on campaign days for the platform, +25% gross
-  function boost(c){
-    for(let b of BRANCHES){
-      if(c.branch!=='All Branches'&&c.branch!==b) continue;
-      const pl=DATA.sales[b][c.platform]; if(!pl) continue;
-      const days=campaignDays(c);
-      days.forEach(iso=>{ if(pl[iso]) pl[iso].gross=Math.round(pl[iso].gross*1.25)+120; });
-    }
-  }
-  DATA.campaigns.forEach(boost);
+  // Start with empty data — the user enters their own sales, dine-in, campaigns
+  // and discounts via the "Update Dashboard Data" section or CSV import.
+  BRANCHES.forEach(b=>{ DATA.dinein[b]={}; DATA.sales[b]={};
+    PLATFORMS.forEach(p=>{ DATA.sales[b][p]={}; });
+  });
+  DATA.campaigns=[];
+  DATA.discounts=[];
 }
 function campaignDays(c){
   const days=[]; const s=new Date(c.start+'T00:00:00Z');
@@ -826,30 +786,41 @@ function metaText(){
   return {s,e,restaurant:'Kelly\'s Cajun Grill',generated:new Date().toISOString().slice(0,10),currency:'AED'};
 }
 /* ================= UI BINDINGS ================= */
-document.getElementById('from').onchange=e=>{state.from=e.target.value;renderAll();};
-document.getElementById('to').onchange=e=>{state.to=e.target.value;renderAll();};
-document.getElementById('reset').onclick=()=>{
-  state.branches=new Set(BRANCHES); state.from=dmin(); state.to=dmax();
-  document.getElementById('from').value=state.from; document.getElementById('to').value=state.to;
+function updateHeader(){
+  const f=document.getElementById('from').value||'—', t=document.getElementById('to').value||'—';
+  document.getElementById('m-period').textContent=f+' to '+t;
+}
+function applyFrom(){ state.from=document.getElementById('from').value||null; updateHeader(); renderAll(); }
+function applyTo(){ state.to=document.getElementById('to').value||null; updateHeader(); renderAll(); }
+document.getElementById('from').onchange=applyFrom;
+document.getElementById('to').onchange=applyTo;
+function resetFilters(){
+  state.branches=new Set(BRANCHES); setRangeFromData();
   document.querySelectorAll('#branchChips .chip').forEach(c=>c.classList.add('on'));
-  renderAll();
-};
+  updateHeader(); renderAll();
+}
+document.getElementById('reset').onclick=resetFilters;
 document.querySelectorAll('.upd-tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.upd-tabs button').forEach(x=>x.classList.remove('on'));
   document.querySelectorAll('.upd-pane').forEach(x=>x.classList.remove('on'));
   b.classList.add('on'); document.getElementById(b.dataset.tab).classList.add('on');
 });
+function dateApplied(id,v){ const el=document.getElementById(id); if(!el)return; el.value=v||''; }
+function setRangeFromData(){
+  state.from=dmin(); state.to=dmax();
+  dateApplied('from',state.from); dateApplied('to',state.to);
+}
 function dmin(){
   let m=null; BRANCHES.forEach(b=>{ PLATFORMS.forEach(p=>{ const mp=DATA.sales[b]&&DATA.sales[b][p]; if(!mp)return;
     Object.keys(mp).forEach(d=>{ if(!m||d<m)m=d; }); });
     const dm=DATA.dinein[b]; if(dm)Object.keys(dm).forEach(d=>{ if(!m||d<m)m=d; }); });
-  return m||'2026-07-01';
+  return m;
 }
 function dmax(){
   let m=null; BRANCHES.forEach(b=>{ PLATFORMS.forEach(p=>{ const mp=DATA.sales[b]&&DATA.sales[b][p]; if(!mp)return;
     Object.keys(mp).forEach(d=>{ if(!m||d>m)m=d; }); });
     const dm=DATA.dinein[b]; if(dm)Object.keys(dm).forEach(d=>{ if(!m||d>m)m=d; }); });
-  return m||'2026-07-28';
+  return m;
 }
 
 /* ---- import CSV ---- */
@@ -1010,10 +981,9 @@ function download(name,content,type){type=type||'text/csv';
 
 /* ---- init ---- */
 seed();
-state.from=dmin(); state.to=dmax();
-document.getElementById('from').value=state.from; document.getElementById('to').value=state.to;
+setRangeFromData();
 DATA.meta.generated=new Date().toISOString().slice(0,10);
-document.getElementById('m-period').textContent=state.from+' to '+state.to;
+updateHeader();
 document.getElementById('m-gen').textContent=DATA.meta.generated;
 document.getElementById('m-cur').textContent=DATA.meta.currency;
 document.getElementById('foot').innerHTML="Kelly's Cajun Grill · Sales & campaign dashboard — Dubai Mall, Mall of the Emirates, DCC. Figures in AED. Use the Update section to import CSV or add/edit campaigns and discounts.";
