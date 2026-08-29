@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Kelly's Cajun Grill — Sales &amp; Campaign Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c232d; --line:#283040;
+  --ink:#e6edf3; --mut:#8b98a8; --acc:#e25822; --acc2:#ffb347;
+  --bad:#ff5c5c; --good:#39d3a0; --warn:#ffb347;
+  --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#15263a 0%,var(--bg) 55%);
+  color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1220px;margin:0 auto;padding:28px 22px 60px}
+header.top{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:16px;
+  border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#e25822,#b03512);
+  display:grid;place-items:center;font-weight:800;font-size:20px;color:#fff;box-shadow:0 6px 20px rgba(226,88,34,.35)}
+.brand h1{font-size:21px;margin:0;letter-spacing:-.3px;font-weight:700}
+.brand p{margin:2px 0 0;color:var(--mut);font-size:12.5px}
+.meta{text-align:right;color:var(--mut);font-size:12px}
+.meta b{color:var(--ink)}
+
+.controls{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;background:var(--panel);
+  border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:20px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--mut)}
+select,input[type=date],input[type=text],input[type=number],textarea{background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+  border-radius:9px;padding:9px 11px;font-size:13px;font-family:var(--font);outline:none}
+select:focus,input:focus,textarea:focus{border-color:var(--acc)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{cursor:pointer;user-select:none;border:1px solid var(--line);background:var(--panel2);
+  color:var(--mut);padding:8px 13px;border-radius:20px;font-size:12.5px;font-weight:600;transition:.15s}
+.chip.on{color:#fff;background:var(--acc);border-color:var(--acc)}
+.spacer{flex:1}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-family:var(--font);
+  font-size:13px;font-weight:600;padding:9px 15px;border-radius:10px;cursor:pointer;transition:.15s}
+.btn:hover{border-color:var(--acc)}
+.btn.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.danger{background:rgba(255,92,92,.12);color:#ff8a8a;border-color:rgba(255,92,92,.4)}
+.btn.ghost{background:transparent}
+
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:22px}
+@media(max-width:1180px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:620px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+  border-radius:14px;padding:16px 16px 14px;position:relative;overflow:hidden}
+.kpi::after{content:'';position:absolute;right:-20px;top:-20px;width:70px;height:70px;border-radius:50%;
+  background:radial-gradient(circle,rgba(226,88,34,.18),transparent 70%)}
+.kpi .lb{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut)}
+.kpi .vv{font-size:22px;font-weight:750;margin-top:6px;letter-spacing:-.5px}
+.kpi .sub{font-size:11.5px;color:var(--mut);margin-top:3px}
+.kpi .delta{font-size:11.5px;margin-top:4px;font-weight:650}
+.d-up{color:var(--good)} .d-dn{color:var(--bad)} .d-flat{color:var(--mut)}
+.v-good{color:var(--good)} .v-bad{color:var(--bad)} .v-warn{color:var(--warn)}
+
+.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;margin-bottom:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:18px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:18px}
+@media(max-width:1050px){.grid,.grid2,.grid3,.grid4{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 18px 14px}
+.card h3{margin:0 0 4px;font-size:15px;font-weight:700}
+.card .hint{color:var(--mut);font-size:12px;margin:0 0 12px}
+canvas{max-width:100%}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{text-align:right;padding:8px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+td.num{font-variant-numeric:tabular-nums}
+.tot td{font-weight:700;border-top:2px solid var(--line);background:var(--panel2)}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.section-title{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--mut);margin:30px 0 14px;font-weight:700}
+.section-title .sub-badge{font-size:10.5px;color:var(--acc);border:1px solid var(--acc);border-radius:20px;padding:2px 9px;letter-spacing:.4px;margin-left:8px;vertical-align:middle}
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:10.5px;font-weight:700}
+.badge.red{background:rgba(255,92,92,.15);color:#ff8a8a}
+.badge.amber{background:rgba(255,179,71,.15);color:#ffc878}
+.badge.green{background:rgba(57,211,160,.15);color:#7fe8c5}
+.badge.blue{background:rgba(91,141,255,.15);color:#9fd0ff}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--mut);font-size:11.5px;margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.foot{color:var(--mut);font-size:11.5px;text-align:center;margin-top:30px;border-top:1px solid var(--line);padding-top:16px}
+.note{background:rgba(255,179,71,.08);border:1px solid rgba(255,179,71,.35);border-radius:12px;
+  padding:13px 15px;color:#ffd79a;font-size:12.5px;margin-top:14px;line-height:1.6}
+
+/* Update panel */
+.upd{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:20px}
+.upd-tabs{display:flex;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:4px;margin-bottom:16px;flex-wrap:wrap;width:max-content}
+.upd-tabs button{border:0;background:transparent;color:var(--mut);font-family:var(--font);font-size:13px;font-weight:600;padding:8px 16px;border-radius:8px;cursor:pointer}
+.upd-tabs button.on{background:var(--acc);color:#fff}
+.upd-pane{display:none}
+.upd-pane.on{display:block}
+.upd-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+textarea{width:100%;min-height:120px;resize:vertical;line-height:1.5;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.form-grid .field input{width:100%}
+.msg{border-radius:10px;padding:10px 14px;font-size:12.5px;margin-top:12px;display:none}
+.msg.ok{display:block;background:rgba(57,211,160,.12);border:1px solid rgba(57,211,160,.4);color:#7fe8c5}
+.msg.err{display:block;background:rgba(255,92,92,.12);border:1px solid rgba(255,92,92,.4);color:#ff9c9c}
+.entries{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:10px}
+.entries .del{cursor:pointer;color:var(--bad);font-weight:700;background:none;border:0;font-size:13px}
+.csv-legend{color:var(--mut);font-size:11.5px;margin:4px 0 10px;line-height:1.6}
+.csv-legend code{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:11px;color:#9fd0ff}
+.campaign-card{border:1px solid var(--line);border-radius:14px;padding:14px 15px;background:linear-gradient(180deg,var(--panel),var(--panel2));margin-bottom:12px}
+.campaign-card .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.campaign-card .plat{font-weight:700;font-size:13px;display:flex;align-items:center;gap:8px}
+.campaign-card .nm{font-size:13px;font-weight:700;margin:8px 0 2px}
+.campaign-card .dt{color:var(--mut);font-size:11.5px}
+.campaign-card .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.campaign-card .stat .lb{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+.campaign-card .stat .vv{font-size:15px;font-weight:700;margin-top:2px}
+.campaign-card .improve{font-size:11.5px;font-weight:650;margin-top:9px}
+.c-dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.empty{text-align:center;color:var(--mut);padding:20px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">KC</div>
+      <div><h1>Kelly's Cajun Grill — Sales &amp; Campaign Dashboard</h1>
+      <p>Dubai Mall · Mall of the Emirates · DCC — aggregators &amp; dine-in, campaign ROI</p></div>
+    </div>
+    <div class="meta">Period <b id="m-period">—</b><br/>Generated <b id="m-gen">—</b> · Currency <b id="m-cur">AED</b></div>
+  </header>
+
+  <div class="controls">
+    <div class="field"><label>Branch</label><div class="chips" id="branchChips"></div></div>
+    <div class="spacer"></div>
+    <div class="field"><label>From</label><input type="date" id="from"/></div>
+    <div class="field"><label>To</label><input type="date" id="to"/></div>
+    <div class="field"><label>&nbsp;</label><button id="reset" class="chip" style="border-color:var(--acc);color:var(--acc)">Reset</button></div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="section-title">Update Dashboard Data <span class="sub-badge">import CSV or manual entry</span></div>
+  <div class="upd">
+    <div class="upd-tabs">
+      <button data-tab="tab-import">Import CSV</button>
+      <button data-tab="tab-sales">Enter Sales</button>
+      <button data-tab="tab-dine">Enter Dine-in</button>
+      <button data-tab="tab-cancel">Cancellations</button>
+      <button data-tab="tab-campaign">Campaigns</button>
+      <button data-tab="tab-discount">Discounts</button>
+      <button data-tab="tab-export">Export</button>
+    </div>
+
+    <div class="upd-pane on" id="tab-import">
+      <p class="hint">Import sales/dine-in/campaign data from CSV. File format is shown below (match the header row).</p>
+      <input type="file" id="fileInput" accept=".csv,text/csv"/>
+      <div class="csv-legend">
+        <b>Sales CSV</b> — <code>date,branch,platform,gross,orders,cancelled,refunded</code> (platform = one of the aggregators, or <code>dinein</code>)
+      </div>
+      <div class="upd-actions">
+        <button class="btn primary" id="btnFile">Import CSV &amp; refresh</button>
+      </div>
+      <div class="msg" id="msg-file"></div>
+    </div>
+
+    <div class="upd-pane" id="tab-sales">
+      <p class="hint">Add or update one aggregator day for a branch.</p>
+      <div class="form-grid">
+        <div class="field"><label>Branch</label><select id="sBranch"><option>Dubai Mall</option><option>Mall of Emirates</option><option>DCC</option></select></div>
+        <div class="field"><label>Platform</label><select id="sPlat">
+          <option>Talabat</option><option>Noon</option><option>Deliveroo</option><option>Careem</option><option>Keeta</option><option>Zomato</option><option>Foodics</option></select></div>
+        <div class="field"><label>Date</label><input type="date" id="sDate"/></div>
+        <div class="field"><label>Gross (AED)</label><input type="number" id="sGross" step="0.01" min="0"/></div>
+        <div class="field"><label>Orders</label><input type="number" id="sOrders" step="1" min="0"/></div>
+        <div class="field"><label>Cancelled</label><input type="number" id="sCanc" step="1" min="0"/></div>
+        <div class="field"><label>Refunded (AED)</label><input type="number" id="sRef" step="0.01" min="0"/></div>
+      </div>
+      <div class="upd-actions"><button class="btn primary" id="btnAddSale">Add / update day</button></div>
+      <div class="msg" id="msg-sales"></div>
+      <div class="entries"><table id="salesTbl"><thead><tr>
+        <th>Branch</th><th>Platform</th><th>Date</th><th class="num">Gross</th><th class="num">Orders</th><th class="num">Canc.</th><th></th>
+      </tr></thead><tbody></tbody></table></div>
+    </div>
+
+    <div class="upd-pane" id="tab-dine">
+      <p class="hint">Add/update dine-in (dine-in − aggregator) sales for a branch day.</p>
+      <div class="form-grid">
+        <div class="field"><label>Branch</label><select id="dBranch"><option>Dubai Mall</option><option>Mall of Emirates</option><option>DCC</option></select></div>
+        <div class="field"><label>Date</label><input type="date" id="dDate"/></div>
+        <div class="field"><label>Dine-in Gross (AED)</label><input type="number" id="dGross" step="0.01" min="0"/></div>
+      </div>
+      <div class="upd-actions"><button class="btn primary" id="btnAddDine">Add / update dine-in</button></div>
+      <div class="msg" id="msg-dine"></div>
+    </div>
+
+    <div class="upd-pane" id="tab-cancel">
+      <p class="hint">Add/update cancelled or refunded orders for a branch/platform/day.</p>
+      <div class="form-grid">
+        <div class="field"><label>Branch</label><select id="cBranch"><option>Dubai Mall</option><option>Mall of Emirates</option><option>DCC</option></select></div>
+        <div class="field"><label>Platform</label><select id="cPlat">
+          <option>Talabat</option><option>Noon</option><option>Deliveroo</option><option>Careem</option><option>Keeta</option><option>Zomato</option><option>Foodics</option><option>dinein</option></select></div>
+        <div class="field"><label>Date</label><input type="date" id="cDate"/></div>
+        <div class="field"><label>Cancelled count</label><input type="number" id="cCount" step="1" min="0"/></div>
+        <div class="field"><label>Refunded (AED)</label><input type="number" id="cRef" step="0.01" min="0"/></div>
+      </div>
+      <div class="upd-actions"><button class="btn primary" id="btnAddCanc">Add / update</button></div>
+      <div class="msg" id="msg-cancel"></div>
+    </div>
+
+    <div class="upd-pane" id="tab-campaign">
+      <p class="hint">Add a campaign. If <b>End date</b> is blank or in the future, it counts as "currently running". Sales improvement is the % lift in that platform's sales on campaign days vs non-campaign days.</p>
+      <div class="form-grid">
+        <div class="field"><label>Platform</label><select id="gPlat">
+          <option>Talabat</option><option>Noon</option><option>Deliveroo</option><option>Careem</option><option>Keeta</option><option>Zomato</option><option>Foodics</option></select></div>
+        <div class="field"><label>Branch</label><select id="gBranch"><option>All Branches</option><option>Dubai Mall</option><option>Mall of Emirates</option><option>DCC</option></select></div>
+        <div class="field"><label>Campaign name</label><input type="text" id="gName"/></div>
+        <div class="field"><label>Start date</label><input type="date" id="gStart"/></div>
+        <div class="field"><label>End date (blank = ongoing)</label><input type="date" id="gEnd"/></div>
+        <div class="field"><label>Budget / spend (AED)</label><input type="number" id="gSpend" step="0.01" min="0"/></div>
+        <div class="field"><label>Sales from campaign (AED)</label><input type="number" id="gSales" step="0.01" min="0"/></div>
+        <div class="field"><label>Promo code (optional)</label><input type="text" id="gCode"/></div>
+      </div>
+      <div class="upd-actions">
+        <button class="btn primary" id="btnAddCamp">Add campaign</button>
+        <button class="btn" id="btnDeactivateAllOld">Deactivate all ended campaigns</button>
+        <button class="btn danger" id="btnClearCamp">Remove sample campaigns</button>
+      </div>
+      <p class="hint" style="margin-top:14px;margin-bottom:6px">Existing campaigns — toggle active/ended, remove, or set sales made with each campaign:</p>
+      <div class="entries"><table id="campManageTbl"><thead><tr>
+        <th>Platform</th><th>Campaign</th><th>Branch</th><th>Period</th><th>Status</th>
+        <th class="num">Spend</th><th class="num">Sales from campaign</th><th class="num">ROI</th><th></th><th></th>
+      </tr></thead><tbody></tbody></table></div>
+      <div class="msg" id="msg-campaign"></div>
+    </div>
+
+    <div class="upd-pane" id="tab-discount">
+      <p class="hint">Manage the discounts you are currently offering (menu/item promotions, voucher codes, etc.). Add a new discount, deactivate old ones, remove discounts, and record the sales made with each discount.</p>
+      <div class="form-grid">
+        <div class="field"><label>Discount name</label><input type="text" id="dName"/></div>
+        <div class="field"><label>Platform</label><select id="dPlat">
+          <option>All Platforms</option><option>Talabat</option><option>Noon</option><option>Deliveroo</option><option>Careem</option><option>Keeta</option><option>Zomato</option><option>Foodics</option><option>Dine-in</option></select></div>
+        <div class="field"><label>Branch</label><select id="discBranch"><option>All Branches</option><option>Dubai Mall</option><option>Mall of Emirates</option><option>DCC</option></select></div>
+        <div class="field"><label>Type</label><select id="dType"><option>Percent off</option><option>Fixed amount off</option></select></div>
+        <div class="field"><label>Value</label><input type="number" id="dValue" step="0.01" min="0" placeholder="e.g. 15 or 20"/></div>
+        <div class="field"><label>Start date</label><input type="date" id="dStart"/></div>
+        <div class="field"><label>End date (blank = ongoing)</label><input type="date" id="dEnd"/></div>
+        <div class="field"><label>Sales from discount (AED)</label><input type="number" id="dSales" step="0.01" min="0"/></div>
+      </div>
+      <div class="upd-actions">
+        <button class="btn primary" id="btnAddDisc">Add discount</button>
+        <button class="btn danger" id="btnClearDisc">Remove all sample discounts</button>
+      </div>
+      <p class="hint" style="margin-top:14px;margin-bottom:6px">Current discounts on offer — deactivate or remove, and set sales made per discount:</p>
+      <div class="entries"><table id="discManageTbl"><thead><tr>
+        <th>Discount</th><th>Platform</th><th>Branch</th><th>Offer</th><th>Period</th><th>Status</th>
+        <th class="num">Sales from discount</th><th></th><th></th>
+      </tr></thead><tbody></tbody></table></div>
+      <div class="msg" id="msg-discount"></div>
+    </div>
+
+    <div class="upd-pane" id="tab-export">
+      <p class="hint">Download the current data as CSV for re-import or backup.</p>
+      <div class="upd-actions">
+        <button class="btn primary" id="btnExportSales">Sales CSV</button>
+        <button class="btn" id="btnExportCamp">Campaigns CSV</button>
+        <button class="btn" id="btnExportDisc">Discounts CSV</button>
+      </div>
+      <pre id="exportPreview" style="background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;max-height:240px;overflow:auto;font-size:11px;color:var(--mut);margin-top:12px"></pre>
+    </div>
+  </div>
+
+  <div class="section-title">Sales Overview</div>
+  <div class="kpis2">
+    <div class="grid3" id="salesGrid"></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Daily Sales Across Platforms</h3>
+      <p class="hint">Gross sales per day for selected branches &amp; platforms.</p>
+      <canvas id="dailyLine" height="240"></canvas>
+    </div>
+    <div class="card">
+      <h3>Sales by Platform</h3>
+      <p class="hint">Gross per platform (selected range &amp; branches).</p>
+      <canvas id="platBar" height="240"></canvas>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Aggregator Sales vs Dine-in</h3>
+      <p class="hint">Split of total revenue.</p>
+      <canvas id="mixPie" height="220"></canvas>
+      <div class="legend" id="mixLg"></div>
+    </div>
+    <div class="card">
+      <h3>Monthly Sales by Branch</h3>
+      <p class="hint">Gross per branch per month (selected range).</p>
+      <canvas id="monthBar" height="220"></canvas>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:18px">
+    <h3>Daily Aggregator Sales Detail</h3>
+    <p class="hint">Gross, orders, cancelled/refunded per platform per day (selected filter).</p>
+    <div style="overflow:auto;max-height:360px">
+      <table id="detailTbl"><thead><tr>
+        <th>Branch</th><th>Platform</th><th>Date</th><th class="num">Gross</th><th class="num">Orders</th>
+        <th class="num">Avg order</th><th class="num">Cancelled</th><th class="num">Refunded</th>
+      </tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+  <div class="section-title">Cancelled / Refunded Orders</div>
+  <div class="card">
+    <p class="hint">Cancelled &amp; refunded totals for selected branches/platforms in range.</p>
+    <div style="overflow:auto">
+      <table id="cancelTbl"><thead><tr>
+        <th>Platform</th><th class="num">Cancelled Orders</th><th class="num">Refunded (AED)</th><th class="num">Refunded % of gross</th>
+      </tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+  <div class="section-title">Campaigns <span class="sub-badge">active vs deactivated</span></div>
+  <div id="campaignList"></div>
+
+  <div class="grid3" id="campKpis" style="margin-bottom:18px"></div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Campaign Spend by Platform</h3>
+      <canvas id="spendBar" height="220"></canvas>
+    </div>
+    <div class="card">
+      <h3>Campaign ROI by Platform</h3>
+      <canvas id="roiBar" height="220"></canvas>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3>Campaign Breakdown <span id="campTitle" style="color:var(--mut);font-weight:500;font-size:13px"></span></h3>
+    <p class="hint">Spend, results, ROI, cost per order and recorded sales made with each campaign. ROI = (incremental sales − spend) / spend.</p>
+    <div style="overflow:auto">
+      <table id="campTbl"><thead><tr>
+        <th>Platform</th><th>Campaign</th><th>Branch</th><th>Period</th><th>Status</th>
+        <th class="num">Spend</th><th class="num">Sales from campaign</th><th class="num">Sales (campaign days)</th><th class="num">Baseline sales</th>
+        <th class="num">Result / incremental</th><th class="num">Sales uplift</th><th class="num">ROI</th><th class="num">Cost / order</th>
+      </tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+  <div class="section-title">Current Discounts <span class="sub-badge">what we are offering</span></div>
+  <div class="grid4" id="discountKpis" style="margin-bottom:18px"></div>
+  <div class="card">
+    <h3>Discounts on offer <span id="discTitle" style="color:var(--mut);font-weight:500;font-size:13px"></span></h3>
+    <p class="hint">Active discounts currently running, the offer details, and the sales made with each one.</p>
+    <div style="overflow:auto">
+      <table id="discTbl"><thead><tr>
+        <th>Discount</th><th>Platform</th><th>Branch</th><th>Offer</th><th>Period</th><th>Status</th>
+        <th class="num">Sales from discount</th>
+      </tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+const BRANCHES=['Dubai Mall','Mall of Emirates','DCC'];
+const PLATFORMS=['Talabat','Noon','Deliveroo','Careem','Keeta','Zomato','Foodics'];
+const PAL={'Talabat':'#ED1C24','Noon':'#1E73BE','Deliveroo':'#00C1D4','Careem':'#5ECE7B','Keeta':'#FF8A00','Zomato':'#E23744','Foodics':'#7C3AED','dinein':'#ffb347','Dine-in':'#ffb347'};
+
+/* ================= DATA MODEL =================
+sales: { branch: { platform: { 'YYYY-MM-DD': {gross,orders,cancelled,refunded} } } }
+dinein: { branch: { 'YYYY-MM-DD': gross } }
+campaigns: [ {id,platform,branch,start,end,name,code,spend,active,sales} ]
+discounts: [ {id,name,platform,branch,type,value,start,end,active,sales} ]
+*/
+let DATA = { meta:{period:'',generated:'',currency:'AED'}, sales:{}, dinein:{}, campaigns:[], discounts:[] };
+const state={branches:new Set(BRANCHES),from:null,to:null};
+
+/* ---- sample data generator ---- */
+function seed(){
+  BRANCHES.forEach(b=>{ DATA.dinein[b]={}; });
+  const base={ 'Dubai Mall':{Talabat:1900,Noon:1150,Deliveroo:1350,Careem:820,Keeta:980,Zomato:760,Foodics:640},
+               'Mall of Emirates':{Talabat:1400,Noon:880,Deliveroo:1050,Careem:600,Keeta:720,Zomato:560,Foodics:470},
+               'DCC':{Talabat:1280,Noon:760,Deliveroo:900,Careem:520,Keeta:650,Zomato:480,Foodics:390} };
+  const dineBase={'Dubai Mall':2600,'Mall of Emirates':1950,'DCC':1500};
+  const week={1:1.25,2:0.9,3:0.95,4:1.0,5:1.1,6:1.45,0:1.5};
+  for(let b of BRANCHES){
+    DATA.sales[b]={};
+    PLATFORMS.forEach(p=>{ DATA.sales[b][p]={}; const perOrder=base[b][p]/18;
+      for(let d=0; d<28; d++){
+        const date=new Date('2026-07-01T00:00:00Z'); date.setUTCDate(date.getUTCDate()+d);
+        const iso=date.toISOString().slice(0,10); const wd=date.getUTCDay();
+        const orders=Math.round(14 + (Math.random()*8) + (week[wd]-1)*10);
+        const gross=Math.round(orders*perOrder*(0.9+Math.random()*0.35));
+        const cancelled=Math.floor(Math.random()*3);
+        DATA.sales[b][p][iso]={gross,orders,cancelled,refunded: cancelled&&Math.random()<0.5? gross*0.06:0};
+      }
+    });
+    let dg=0;
+    for(let d=0; d<28; d++){
+      const date=new Date('2026-07-01T00:00:00Z'); date.setUTCDate(date.getUTCDate()+d);
+      const iso=date.toISOString().slice(0,10); const wd=date.getUTCDay();
+      const v=Math.round(dineBase[b]*(0.85+Math.random()*0.4)*(week[wd]||1));
+      DATA.dinein[b][iso]=v; dg+=v;
+    }
+  }
+  // Talabat campaigns boosting sales on campaign days
+  DATA.campaigns=[
+    {id:1,platform:'Talabat',branch:'All Branches',start:'2026-07-05',end:'2026-07-14',name:'Summer Combo Promo',code:'KCSUM',spend:4500,active:true,sales:22500},
+    {id:2,platform:'Noon',branch:'Dubai Mall',start:'2026-07-08',end:null,name:'Noon Food Festival',code:'KCNOON',spend:3000,active:true,sales:15800},
+    {id:3,platform:'Deliveroo',branch:'All Branches',start:'2026-07-01',end:null,name:'Free Delivery Weekend',code:'KCDELIV',spend:2600,active:true,sales:13200}
+  ];
+  DATA.discounts=[
+    {id:1,name:'10% Off Combo Meals',platform:'All Platforms',branch:'All Branches',type:'Percent off',value:10,start:'2026-07-01',end:null,active:true,sales:7600},
+    {id:2,name:'AED 15 Off Order AED 75+',platform:'Talabat',branch:'All Branches',type:'Fixed amount off',value:15,start:'2026-07-03',end:'2026-07-20',active:true,sales:4100},
+    {id:3,name:'Student Lunch 20%',platform:'Dine-in',branch:'Dubai Mall',type:'Percent off',value:20,start:'2026-07-06',end:null,active:true,sales:2900}
+  ];
+  // Apply boost: on campaign days for the platform, +25% gross
+  function boost(c){
+    for(let b of BRANCHES){
+      if(c.branch!=='All Branches'&&c.branch!==b) continue;
+      const pl=DATA.sales[b][c.platform]; if(!pl) continue;
+      const days=campaignDays(c);
+      days.forEach(iso=>{ if(pl[iso]) pl[iso].gross=Math.round(pl[iso].gross*1.25)+120; });
+    }
+  }
+  DATA.campaigns.forEach(boost);
+}
+function campaignDays(c){
+  const days=[]; const s=new Date(c.start+'T00:00:00Z');
+  const e=c.end?new Date(c.end+'T00:00:00Z'):new Date();
+  if(e<s) return days;
+  let cur=new Date(s);
+  while(cur<=e){ days.push(cur.toISOString().slice(0,10)); cur.setUTCDate(cur.getUTCDate()+1); }
+  return days;
+}
+
+/* ================= HELPERS ================= */
+function fmt(x,n){x=Number(x)||0;n=n===undefined?2:n;return x.toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n});}
+function aed(x){return 'AED '+fmt(x);}
+function inRange(d){return (!state.from||d>=state.from)&&(!state.to||d<=state.to);}
+function branchOn(b){return state.branches.has(b);}
+
+// list of date records: {branch,platform,date,gross,orders,cancelled,refunded}
+function allRows(){
+  const rows=[];
+  BRANCHES.forEach(b=>{ if(!branchOn(b))return;
+    PLATFORMS.forEach(p=>{ const mp=DATA.sales[b][p]; if(!mp)return;
+      Object.keys(mp).forEach(date=>{ if(!inRange(date))return; const r=mp[date];
+        rows.push({branch:b,platform:p,date,gross:r.gross,orders:r.orders,cancelled:r.cancelled,refunded:r.refunded}); });
+    });
+  });
+  rows.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.branch<b.branch?-1:1);
+  return rows;
+}
+function tot(rows){const t={gross:0,orders:0,cancelled:0,refunded:0};rows.forEach(r=>{t.gross+=r.gross;t.orders+=r.orders;t.cancelled+=r.cancelled;t.refunded+=r.refunded;});return t;}
+function dineinTot(){
+  let t=0; BRANCHES.forEach(b=>{ if(!branchOn(b))return; const mp=DATA.dinein[b]; if(!mp)return;
+    Object.keys(mp).forEach(d=>{ if(inRange(d)) t+=mp[d]; }); });
+  return t;
+}
+
+/* ================= RENDER ================= */
+function renderKPIs(){
+  const rows=allRows(); const t=tot(rows); const dine=dineinTot();
+  const platformsGross=t.gross;
+  const cards=[
+    {lb:'Total Sales (Aggregators)',v:platformsGross,sub:'all platforms selected'},
+    {lb:'Total Dine-in Sales',v:dine,sub:'dine-in − aggregator'},
+    {lb:'Total Revenue',v:platformsGross+dine,sub:'aggregators + dine-in'},
+    {lb:'Monthly Sales (range)',v:totalMonthly(),sub:'gross in selected range'},
+    {lb:'Cancelled Orders',v:t.cancelled,unit:'count',sub:'platform orders'},
+    {lb:'Refunded (AED)',v:t.refunded,sub:'returned to customers'},
+    {lb:'Total Orders',v:t.orders,unit:'count',sub:'aggregator orders'},
+    {lb:'Cancelled %',v:0,pct:(t.orders? (t.cancelled/t.orders)*100:0),sub:'of total orders'},
+    {lb:'Avg Order Value',v:(t.orders? platformsGross/t.orders:0),sub:'per aggregator order'},
+    {lb:'Net Sales',v:platformsGross-t.refunded,sub:'after refunds'},
+  ];
+  document.getElementById('kpis').innerHTML=cards.map(c=>{
+    const d=c.pct!==undefined? `<div class="delta ${c.pct>3?'v-bad':'v-good'}">${fmt(c.pct,1)}% of orders</div>`:
+      `<div class="sub">${c.sub}</div>`;
+    const value = c.pct!==undefined? fmt(c.pct,1)+'%' : (c.unit==='count'? '#'+fmt(c.v,0) : aed(c.v));
+    return `<div class="kpi"><div class="lb">${c.lb}</div><div class="vv">${value}</div>${d}</div>`;
+  }).join('');
+}
+function totalMonthly(){
+  const rows=allRows(); const t=tot(rows); return t.gross+dineinTot();
+}
+
+function renderDailyLine(){
+  const rows=allRows();
+  const byd={}; rows.forEach(r=>{ byd[r.date]=byd[r.date]||{agg:0,dine:0};
+    byd[r.date].agg+=r.gross; });
+  // add dine-in per day
+  BRANCHES.forEach(b=>{ if(!branchOn(b))return; const mp=DATA.dinein[b]; if(!mp)return;
+    Object.keys(mp).forEach(d=>{ if(!inRange(d))return; byd[d]=byd[d]||{agg:0,dine:0}; byd[d].dine+=mp[d]; });
+  });
+  const dates=Object.keys(byd).sort();
+  const el=document.getElementById('dailyLine');
+  if(window._daily)window._daily.destroy();
+  window._daily=new Chart(el,{type:'line',data:{labels:dates,datasets:[
+    {label:'Aggregators',data:dates.map(d=>byd[d].agg),borderColor:'#e25822',backgroundColor:'rgba(226,88,34,.12)',fill:true,tension:.3,pointRadius:2},
+    {label:'Dine-in',data:dates.map(d=>byd[d].dine),borderColor:'#ffb347',backgroundColor:'rgba(255,179,71,.10)',fill:true,tension:.3,pointRadius:2}]},
+    options:{plugins:{legend:{display:true,labels:{color:'#8b98a8'}}},scales:{x:{ticks:{color:'#8b98a8',maxTicksLimit:10},grid:{color:'#222b38'}},
+      y:{ticks:{color:'#8b98a8',callback:v=>'AED '+(v/1000).toFixed(0)+'k'},grid:{color:'#222b38'}}}}});
+}
+
+function renderPlatBar(){
+  const rows=allRows();
+  const byp={}; rows.forEach(r=>{byp[r.platform]=byp[r.platform]||0;byp[r.platform]+=r.gross;});
+  const labels=Object.keys(byp), vals=labels.map(l=>byp[l]);
+  const el=document.getElementById('platBar');
+  if(window._plat)window._plat.destroy();
+  window._plat=new Chart(el,{type:'bar',data:{labels,datasets:[{data:vals,backgroundColor:labels.map(l=>PAL[l])}]},
+    options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'AED '+fmt(c.parsed.y)}}},
+      scales:{x:{ticks:{color:'#8b98a8',font:{size:10}},grid:{display:false}},
+        y:{ticks:{color:'#8b98a8',callback:v=>'AED '+fmt(v)},grid:{color:'#222b38'}}}}});
+}
+
+function renderMix(){
+  const rows=allRows(); const t=tot(rows); const dine=dineinTot();
+  const el=document.getElementById('mixPie');
+  const data=[t.gross,dine];
+  if(window._mix)window._mix.destroy();
+  window._mix=new Chart(el,{type:'doughnut',data:{labels:['Aggregators','Dine-in'],datasets:[{data,backgroundColor:['#e25822','#ffb347'],borderColor:'#161b22',borderWidth:2}]},
+    options:{plugins:{legend:{display:false}},cutout:'60%'}});
+  document.getElementById('mixLg').innerHTML=
+    `<span><i style="background:#e25822"></i>Aggregators · ${aed(t.gross)}</span>`+
+    `<span><i style="background:#ffb347"></i>Dine-in · ${aed(dine)}</span>`;
+}
+
+function renderMonthly(){
+  // group by branch and month
+  const rows=allRows();
+  const by={}; // branch -> month -> {agg,dine}
+  BRANCHES.forEach(b=>by[b]={});
+  rows.forEach(r=>{ const m=r.date.slice(0,7); by[r.branch][m]=by[r.branch][m]||{agg:0,dine:0}; by[r.branch][m].agg+=r.gross; });
+  BRANCHES.forEach(b=>{ if(!branchOn(b))return; const mp=DATA.dinein[b]; if(!mp)return;
+    Object.keys(mp).forEach(d=>{ if(!inRange(d))return; const m=d.slice(0,7); by[b][m]=by[b][m]||{agg:0,dine:0}; by[b][m].dine+=mp[d]; });
+  });
+  const months=new Set(); BRANCHES.forEach(b=>Object.keys(by[b]).forEach(m=>months.add(m)));
+  const mlist=[...months].sort(); const cols={'Dubai Mall':'#e25822','Mall of Emirates':'#5b8dff','DCC':'#39d3a0'};
+  const el=document.getElementById('monthBar');
+  if(window._month)window._month.destroy();
+  const ds=BRANCHES.filter(branchOn).map(b=>({label:b,data:mlist.map(m=>{const x=by[b][m];return x?x.agg+x.dine:0;}),backgroundColor:cols[b]}));
+  window._month=new Chart(el,{type:'bar',data:{labels:mlist,datasets:ds},
+    options:{plugins:{legend:{labels:{color:'#8b98a8'}}},scales:{x:{ticks:{color:'#8b98a8'},stacked:false,grid:{display:false}},
+      y:{ticks:{color:'#8b98a8',callback:v=>'AED '+fmt(v)},grid:{color:'#222b38'}}}}});
+}
+
+function renderDetail(){
+  const rows=allRows(); const tb=document.querySelector('#detailTbl tbody');
+  tb.innerHTML=rows.map(r=>{
+    const avg=r.orders?r.gross/r.orders:0;
+    return `<tr><td>${r.branch}</td><td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${PAL[r.platform]};margin-right:6px"></span>${r.platform}</td>
+      <td>${r.date}</td><td class="num">${aed(r.gross)}</td><td class="num">${r.orders}</td>
+      <td class="num">${aed(avg)}</td><td class="num">${r.cancelled}</td><td class="num">${aed(r.refunded)}</td></tr>`;
+  }).join('') || '<tr><td colspan="8" class="empty">No data in range.</td></tr>';
+}
+
+function renderCancel(){
+  const rows=allRows();
+  const byp={}; rows.forEach(r=>{byp[r.platform]=byp[r.platform]||{cancelled:0,refunded:0,gross:0};
+    byp[r.platform].cancelled+=r.cancelled; byp[r.platform].refunded+=r.refunded; byp[r.platform].gross+=r.gross;});
+  // include dine-in cancellations/refunds? dine-in has none here
+  const tb=document.querySelector('#cancelTbl tbody');
+  const lines=Object.keys(byp).map(p=>({p,...byp[p],pct:byp[p].gross?byp[p].refunded/byp[p].gross*100:0}));
+  lines.sort((a,b)=>b.cancelled-a.cancelled);
+  const totS=lines.reduce((s,x)=>s+x.cancelled,0);
+  const totR=lines.reduce((s,x)=>s+x.refunded,0);
+  const totG=lines.reduce((s,x)=>s+x.gross,0);
+  tb.innerHTML=lines.map(l=>`<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${PAL[l.p]};margin-right:6px"></span>${l.p}</td>
+    <td class="num">${l.cancelled}</td><td class="num">${aed(l.refunded)}</td><td class="num">${fmt(l.pct,1)}%</td></tr>`).join('')+
+    `<tr class="tot"><td>TOTAL</td><td class="num">${totS}</td><td class="num">${aed(totR)}</td><td class="num">${totG?fmt(totR/totG*100,1):0}%</td></tr>`;
+}
+
+function platformBaseline(plat,branch){
+  // average daily gross over NON-campaign days, per matching branch
+  const campDays=new Set(); DATA.campaigns.forEach(c=>{ if(c.platform!==plat)return;
+    if(c.branch!=='All Branches'&&c.branch!==branch)return;
+    campaignDays(c).forEach(d=>campDays.add(d)); });
+  const branchRows=(branch==='All Branches')? BRANCHES.filter(branchOn) : [branch];
+  let g=0,n=0;
+  branchRows.forEach(b=>{ const mp=DATA.sales[b][plat]; if(!mp)return;
+    Object.keys(mp).forEach(d=>{ if(campDays.has(d))return;
+      if(!inRange(d))return; g+=mp[d].gross; n++; }); });
+  return n? g/n : 0;
+}
+function campActive(c,today){
+  return c.active!==false && (!c.end || c.end>=today);
+}
+function campStatus(c,today){
+  if(c.active===false) return 'Deactivated';
+  return (!c.end||c.end>=today)?'Running':'Ended';
+}
+function campStatusBadge(c,today){
+  const s=campStatus(c,today);
+  return s==='Running'?'<span class="badge green">Running</span>':
+         s==='Deactivated'?'<span class="badge amber">Deactivated</span>':
+         '<span class="badge blue">Ended</span>';
+}
+function campSales(c){
+  // recorded sales from campaign are preferred; else computed campaign-day sales
+  if(c.sales!==undefined && c.sales!==null && c.sales!=='') return +c.sales||0;
+  return campaignResult(c).campaignSales;
+}
+function campaignResult(c){
+  const campSet=new Set(campaignDays(c));
+  const branches=c.branch==='All Branches'? BRANCHES.filter(branchOn): [c.branch];
+  let campaignSales=0, orders=0;
+  branches.forEach(b=>{ const mp=DATA.sales[b][c.platform]; if(!mp)return;
+    Object.keys(mp).forEach(d=>{ if(campSet.has(d)){ campaignSales+=mp[d].gross; orders+=mp[d].orders; } }); });
+  const baseline=platformBaseline(c.platform,c.branch);
+  const baselineSales=baseline*campSet.size;
+  const incremental=campaignSales-baselineSales;
+  const uplift= baselineSales>0? (incremental/baselineSales)*100 : 0;
+  const roi= c.spend>0? (incremental-c.spend)/c.spend : 0;
+  const costPerOrder= orders>0? c.spend/orders : 0;
+  return {campaignSales,baselineSales,incremental,uplift,roi,costPerOrder};
+}
+function renderCampaigns(){
+  const today=new Date().toISOString().slice(0,10);
+  const list=document.getElementById('campaignList');
+  const active=DATA.campaigns.filter(c=>campActive(c,today));
+  if(!active.length){ list.innerHTML='<div class="empty">No campaigns currently running. Add one in the Update section, or activate an existing one.</div>'; }
+  else{
+    list.innerHTML=active.map(c=>{
+      const r=campaignResult(c);
+      const sales=campSales(c);
+      return `<div class="campaign-card">
+        <div class="top"><span class="plat"><span class="c-dot" style="background:${PAL[c.platform]}"></span>${c.platform} <span style="color:var(--mut);font-weight:500">· ${c.branch}</span></span>${campStatusBadge(c,today)}</div>
+        <div class="nm">${c.name}</div>
+        <div class="dt">${c.start} → ${c.end||'ongoing'}${c.code?' · promo: <b>'+c.code+'</b>':''}</div>
+        <div class="stats">
+          <div class="stat"><div class="lb">Spend</div><div class="vv">${aed(c.spend)}</div></div>
+          <div class="stat"><div class="lb">Sales from campaign</div><div class="vv v-good">${aed(sales)}</div></div>
+          <div class="stat"><div class="lb">ROI</div><div class="vv ${r.roi>=0?'v-good':'v-bad'}">${fmt(r.roi,2)}×</div></div>
+          <div class="stat"><div class="lb">Cost / order</div><div class="vv">${aed(r.costPerOrder)}</div></div>
+        </div>
+        <div class="improve ${r.uplift>=0?'v-good':'v-bad'}">Sales uplift vs baseline: ${r.uplift>=0?'+':''}${fmt(r.uplift,1)}%</div>
+      </div>`;
+    }).join('');
+  }
+  renderCampKpis(today);
+  renderCampCharts();
+  renderCampTable(today);
+  renderCampManage(today);
+}
+function renderCampKpis(today){
+  const active=DATA.campaigns.filter(c=>campActive(c,today));
+  const spend=active.reduce((s,c)=>s+c.spend,0);
+  const sales=active.reduce((s,c)=>s+campSales(c),0);
+  const totalInv=active.reduce((s,c)=>s+campaignResult(c).incremental,0);
+  const combRoi= spend>0? (totalInv-spend)/spend : 0;
+  const el=document.getElementById('campKpis');
+  el.innerHTML=[
+    {lb:'Active Campaigns',v:'#'+active.length,cls:''},
+    {lb:'Total Spend',v:aed(spend),cls:''},
+    {lb:'Sales from Campaigns',v:aed(sales),cls:'v-good'},
+    {lb:'Combined ROI',v:fmt(combRoi,2)+'×',cls:combRoi>=0?'v-good':'v-bad'}
+  ].map(k=>`<div class="kpi"><div class="lb">${k.lb}</div><div class="vv ${k.cls}">${k.v}</div></div>`).join('');
+}
+function renderCampCharts(){
+  const today=new Date().toISOString().slice(0,10);
+  const cs=DATA.campaigns.filter(c=>campActive(c,today));
+  const byp={}; cs.forEach(c=>{byp[c.platform]=byp[c.platform]||{spend:0,inv:0};byp[c.platform].spend+=c.spend;byp[c.platform].inv+=campaignResult(c).incremental;});
+  const labels=Object.keys(byp);
+  const spendEl=document.getElementById('spendBar');
+  if(window._spend)window._spend.destroy();
+  window._spend=new Chart(spendEl,{type:'bar',data:{labels,datasets:[{data:labels.map(l=>byp[l].spend),backgroundColor:labels.map(l=>PAL[l])}]},
+    options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'AED '+fmt(c.parsed.y)}}},scales:{x:{ticks:{color:'#8b98a8'},grid:{display:false}},y:{ticks:{color:'#8b98a8'},grid:{color:'#222b38'}}}}});
+  const roiEl=document.getElementById('roiBar');
+  if(window._roi)window._roi.destroy();
+  window._roi=new Chart(roiEl,{type:'bar',data:{labels,datasets:[{data:labels.map(l=>{const s=byp[l].spend;return s?byp[l].inv/s:0;}),backgroundColor:labels.map(l=>PAL[l])}]},
+    options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmt(c.parsed.y,2)+'×'}}},scales:{x:{ticks:{color:'#8b98a8'},grid:{display:false}},y:{ticks:{color:'#8b98a8',callback:v=>fmt(v,1)+'×'},grid:{color:'#222b38'}}}}});
+}
+function renderCampTable(today){
+  const tb=document.querySelector('#campTbl tbody');
+  document.getElementById('campTitle').textContent='('+DATA.campaigns.length+' total)';
+  tb.innerHTML=DATA.campaigns.map(c=>{
+    const r=campaignResult(c);
+    const sales=campSales(c);
+    return `<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${PAL[c.platform]};margin-right:6px"></span>${c.platform}</td>
+      <td>${c.name}</td><td>${c.branch}</td><td>${c.start} → ${c.end||'ongoing'}</td><td>${campStatusBadge(c,today)}</td>
+      <td class="num">${aed(c.spend)}</td><td class="num">${aed(sales)}</td><td class="num">${aed(r.campaignSales)}</td><td class="num">${aed(r.baselineSales)}</td>
+      <td class="num ${r.incremental>=0?'pos':'neg'}">${r.incremental>=0?'+':''}${aed(r.incremental)}</td>
+      <td class="num ${r.uplift>=0?'pos':'neg'}">${r.uplift>=0?'+':''}${fmt(r.uplift,1)}%</td>
+      <td class="num ${r.roi>=0?'pos':'neg'}">${fmt(r.roi,2)}×</td><td class="num">${aed(r.costPerOrder)}</td></tr>`;
+  }).join('') || '<tr><td colspan="13" class="empty">No campaigns added.</td></tr>';
+}
+function renderCampManage(today){
+  const tb=document.querySelector('#campManageTbl tbody');
+  tb.innerHTML=DATA.campaigns.map((c,i)=>{
+    const r=campaignResult(c);
+    return `<tr>
+      <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${PAL[c.platform]};margin-right:6px"></span>${c.platform}</td>
+      <td>${c.name}</td><td>${c.branch}</td><td>${c.start} → ${c.end||'ongoing'}</td><td>${campStatusBadge(c,today)}</td>
+      <td class="num">${aed(c.spend)}</td>
+      <td><input type="number" class="campSalesIn" data-i="${i}" value="${c.sales!==undefined?c.sales:''}" style="width:96px" step="0.01" min="0"/></td>
+      <td class="num ${r.roi>=0?'pos':'neg'}">${fmt(r.roi,2)}×</td>
+      <td>${c.active===false?'<button class="btn" data-act="1" data-i="'+i+'">Activate</button>':'<button class="btn danger" data-act="0" data-i="'+i+'">Deactivate</button>'}</td>
+      <td><button class="btn danger" data-del="1" data-i="${i}">Remove</button></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="10" class="empty">No campaigns. Add one above.</td></tr>';
+  tb.querySelectorAll('.campSalesIn').forEach(inp=>inp.onchange=e=>{
+    const c=DATA.campaigns[+e.target.dataset.i]; c.sales=parseFloat(e.target.value)||0;
+    renderCampaigns(); showMsg('msg-campaign','Updated sales for "'+c.name+'"','ok');
+  });
+  tb.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{
+    const c=DATA.campaigns[+b.dataset.i]; c.active=(b.dataset.act==='1');
+    renderCampaigns(); showMsg('msg-campaign', c.active?'Campaign activated: '+c.name:'Campaign deactivated: '+c.name,'ok');
+  });
+  tb.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.del; const nm=DATA.campaigns[i].name;
+    DATA.campaigns.splice(i,1); renderCampaigns();
+    showMsg('msg-campaign','Removed campaign: '+nm,'ok');
+  });
+}
+
+/* ================= DISCOUNTS ================= */
+function discActive(d,today){ return d.active!==false && (!d.end || d.end>=today); }
+function discStatus(d,today){
+  if(d.active===false) return 'Deactivated';
+  return (!d.end||d.end>=today)?'Active':'Ended';
+}
+function discStatusBadge(d,today){
+  const s=discStatus(d,today);
+  return s==='Active'?'<span class="badge green">Active</span>':
+         s==='Deactivated'?'<span class="badge amber">Deactivated</span>':
+         '<span class="badge blue">Ended</span>';
+}
+function renderDiscounts(){
+  const today=new Date().toISOString().slice(0,10);
+  const active=DATA.discounts.filter(d=>discActive(d,today));
+  const totalSales=active.reduce((s,d)=>s+((d.sales||0)),0);
+  const nActive=active.length;
+  const allSales=DATA.discounts.reduce((s,d)=>s+(d.sales||0),0);
+  // discount KPIs
+  document.getElementById('discountKpis').innerHTML=[
+    {lb:'Discounts on offer',v:'#'+nActive,cls:''},
+    {lb:'Sales from Discounts',v:aed(allSales),cls:'v-good'},
+    {lb:'Active Discount Sales',v:aed(totalSales),cls:'v-good'},
+    {lb:'Average / Discount',v:nActive? aed(totalSales/nActive):aed(0),cls:''}
+  ].map(k=>`<div class="kpi"><div class="lb">${k.lb}</div><div class="vv ${k.cls}">${k.v}</div></div>`).join('');
+  // table
+  const tb=document.querySelector('#discTbl tbody');
+  document.getElementById('discTitle').textContent='('+DATA.discounts.length+' total)';
+  tb.innerHTML=DATA.discounts.map(d=>{
+    const offer=d.type==='Percent off'? d.value+'% off' : aed(d.value)+' off';
+    const sales=d.sales||0;
+    return `<tr><td>${d.name}</td>
+      <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${PAL[d.platform]||'#888'};margin-right:6px"></span>${d.platform}</td>
+      <td>${d.branch}</td><td>${offer}</td><td>${d.start} → ${d.end||'ongoing'}</td><td>${discStatusBadge(d,today)}</td>
+      <td class="num">${aed(sales)}</td></tr>`;
+  }).join('') || '<tr><td colspan="7" class="empty">No discounts added.</td></tr>';
+  renderDiscManage(today);
+}
+function renderDiscManage(today){
+  const tb=document.querySelector('#discManageTbl tbody');
+  tb.innerHTML=DATA.discounts.map((d,i)=>{
+    const offer=d.type==='Percent off'? d.value+'% off' : aed(d.value)+' off';
+    return `<tr>
+      <td>${d.name}</td><td>${d.platform}</td><td>${d.branch}</td><td>${offer}</td><td>${d.start} → ${d.end||'ongoing'}</td><td>${discStatusBadge(d,today)}</td>
+      <td><input type="number" class="discSalesIn" data-i="${i}" value="${d.sales!==undefined?d.sales:''}" style="width:96px" step="0.01" min="0"/></td>
+      <td>${d.active===false?'<button class="btn" data-act="1" data-i="'+i+'">Activate</button>':'<button class="btn danger" data-act="0" data-i="'+i+'">Deactivate</button>'}</td>
+      <td><button class="btn danger" data-del="1" data-i="${i}">Remove</button></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="9" class="empty">No discounts. Add one above.</td></tr>';
+  tb.querySelectorAll('.discSalesIn').forEach(inp=>inp.onchange=e=>{
+    const d=DATA.discounts[+e.target.dataset.i]; d.sales=parseFloat(e.target.value)||0;
+    renderDiscounts(); showMsg('msg-discount','Updated sales for "'+d.name+'"','ok');
+  });
+  tb.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{
+    const d=DATA.discounts[+b.dataset.i]; d.active=(b.dataset.act==='1');
+    renderDiscounts(); showMsg('msg-discount', d.active?'Discount activated: '+d.name:'Discount deactivated: '+d.name,'ok');
+  });
+  tb.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.del; const nm=DATA.discounts[i].name;
+    DATA.discounts.splice(i,1); renderDiscounts();
+    showMsg('msg-discount','Removed discount: '+nm,'ok');
+  });
+}
+
+/* ================= FULL RENDER ================= */
+function renderAll(){
+  renderKPIs(); renderDailyLine(); renderPlatBar(); renderMix(); renderMonthly();
+  renderDetail(); renderCancel(); renderCampaigns(); renderDiscounts();
+}
+function buildBranchChips(){
+  const el=document.getElementById('branchChips');
+  el.innerHTML=BRANCHES.map(b=>`<span class="chip on" data-b="${b}">${b}</span>`).join('');
+  el.querySelectorAll('.chip').forEach(ch=>{
+    ch.onclick=()=>{const b=ch.dataset.b;
+      if(state.branches.has(b)){ if(state.branches.size>1){state.branches.delete(b);ch.classList.remove('on');} }
+      else{state.branches.add(b);ch.classList.add('on');} renderAll(); };
+  });
+}
+function refreshEntries(){
+  const tb=document.querySelector('#salesTbl tbody');
+  const rows=[];
+  BRANCHES.forEach(b=>{ if(!DATA.sales[b])return;
+    PLATFORMS.forEach(p=>{ const mp=DATA.sales[b][p]; if(!mp)return;
+      Object.keys(mp).forEach(d=>rows.push({b,p,d,...mp[d]})); }); });
+  rows.sort((a,b)=>a.b<b.b?-1:a.b>b.b?1:0);
+  tb.innerHTML=rows.map((r,i)=>`<tr><td>${r.b}</td><td>${r.p}</td><td>${r.d}</td>
+    <td class="num">${aed(r.gross)}</td><td class="num">${r.orders}</td><td class="num">${r.cancelled}</td>
+    <td><button class="del" data-i="${i}">✕</button></td></tr>`).join('');
+  tb.querySelectorAll('.del').forEach(btn=>btn.onclick=()=>{
+    const r=rows[btn.dataset.i]; delete DATA.sales[r.b][r.p][r.d]; refreshEntries(); renderAll();
+    showMsg('msg-sales','Deleted '+r.b+' '+r.p+' '+r.d,'ok');
+  });
+}
+function showMsg(id,text,type){
+  const el=document.getElementById(id); el.className='msg '+type; el.textContent=text;
+  setTimeout(()=>el.className='msg',6000);
+}
+function metaText(){
+  const s=allRows().length? (Math.min(...allRows().map(r=>r.date))) : (state.from||'—');
+  const e=allRows().length? Math.max(...allRows().map(r=>r.date)) : (state.to||'—');
+  const dr=dineinTot();
+  return {s,e,restaurant:'Kelly\'s Cajun Grill',generated:new Date().toISOString().slice(0,10),currency:'AED'};
+}
+/* ================= UI BINDINGS ================= */
+document.getElementById('from').onchange=e=>{state.from=e.target.value;renderAll();};
+document.getElementById('to').onchange=e=>{state.to=e.target.value;renderAll();};
+document.getElementById('reset').onclick=()=>{
+  state.branches=new Set(BRANCHES); state.from=dmin(); state.to=dmax();
+  document.getElementById('from').value=state.from; document.getElementById('to').value=state.to;
+  document.querySelectorAll('#branchChips .chip').forEach(c=>c.classList.add('on'));
+  renderAll();
+};
+document.querySelectorAll('.upd-tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.upd-tabs button').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.upd-pane').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); document.getElementById(b.dataset.tab).classList.add('on');
+});
+function dmin(){
+  let m=null; BRANCHES.forEach(b=>{ PLATFORMS.forEach(p=>{ const mp=DATA.sales[b]&&DATA.sales[b][p]; if(!mp)return;
+    Object.keys(mp).forEach(d=>{ if(!m||d<m)m=d; }); });
+    const dm=DATA.dinein[b]; if(dm)Object.keys(dm).forEach(d=>{ if(!m||d<m)m=d; }); });
+  return m||'2026-07-01';
+}
+function dmax(){
+  let m=null; BRANCHES.forEach(b=>{ PLATFORMS.forEach(p=>{ const mp=DATA.sales[b]&&DATA.sales[b][p]; if(!mp)return;
+    Object.keys(mp).forEach(d=>{ if(!m||d>m)m=d; }); });
+    const dm=DATA.dinein[b]; if(dm)Object.keys(dm).forEach(d=>{ if(!m||d>m)m=d; }); });
+  return m||'2026-07-28';
+}
+
+/* ---- import CSV ---- */
+document.getElementById('btnFile').onclick=()=>{
+  const f=document.getElementById('fileInput').files[0];
+  if(!f){ showMsg('msg-file','Please choose a CSV file first.','err'); return; }
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      importCSV(e.target.result);
+      refreshEntries(); renderAll();
+      showMsg('msg-file','CSV imported: '+f.name,'ok');
+    }catch(err){ showMsg('msg-file','Import failed: '+err.message,'err'); }
+  };
+  reader.readAsText(f);
+};
+function importCSV(txt){
+  const lines=txt.split(/\r?\n/).filter(l=>l.trim());
+  if(!lines.length) throw new Error('Empty file');
+  const h=lines[0].toLowerCase().split(',').map(x=>x.trim());
+  const i=k=>h.indexOf(k);
+  const iDate=i('date'), iBranch=i('branch'), iPlat=i('platform');
+  if(iDate<0||iBranch<0||iPlat<0) throw new Error('CSV needs header: date,branch,platform,gross,orders,cancelled,refunded');
+  let n=0;
+  for(let x=1;x<lines.length;x++){
+    const r=lines[x].split(',').map(v=>v.trim());
+    if(r.length<h.length&&r.join('')==='')continue;
+    const date=r[iDate], branch=r[iBranch], plat=r[iPlat].toLowerCase();
+    if(!date||!branch||!plat)continue;
+    const num=(idx,def)=>{ const v=parseFloat(r[idx]); return isNaN(v)?(def||0):v; };
+    const gross=num(i('gross')), orders=Math.round(num(i('orders'))), cancelled=Math.round(num(i('cancelled'))), refunded=num(i('refunded'));
+    if(plat==='dinein'){ if(!DATA.dinein[branch])DATA.dinein[branch]={}; DATA.dinein[branch][date]=gross; }
+    else{
+      if(!DATA.sales[branch])DATA.sales[branch]={};
+      if(!DATA.sales[branch][plat])DATA.sales[branch][plat]={};
+      DATA.sales[branch][plat][date]={gross,orders,cancelled,refunded};
+    }
+    n++;
+  }
+  if(!n) throw new Error('No valid rows found');
+}
+
+/* ---- manual sales ---- */
+document.getElementById('btnAddSale').onclick=()=>{
+  const branch=document.getElementById('sBranch').value, plat=document.getElementById('sPlat').value;
+  const date=document.getElementById('sDate').value;
+  if(!date){ showMsg('msg-sales','Choose a date','err'); return; }
+  const gross=+document.getElementById('sGross').value||0;
+  const orders=Math.round(+document.getElementById('sOrders').value)||0;
+  const cancelled=Math.round(+document.getElementById('sCanc').value)||0;
+  const refunded=+document.getElementById('sRef').value||0;
+  if(!gross&&!orders){ showMsg('msg-sales','Enter gross or orders','err'); return; }
+  if(!DATA.sales[branch])DATA.sales[branch]={};
+  if(!DATA.sales[branch][plat])DATA.sales[branch][plat]={};
+  DATA.sales[branch][plat][date]={gross,orders,cancelled,refunded};
+  refreshEntries(); renderAll();
+  showMsg('msg-sales','Saved '+plat+' '+date+' ('+branch+')','ok');
+  ['sGross','sOrders','sCanc','sRef'].forEach(id=>document.getElementById(id).value='');
+};
+document.getElementById('btnAddDine').onclick=()=>{
+  const branch=document.getElementById('dBranch').value, date=document.getElementById('dDate').value;
+  const gross=+document.getElementById('dGross').value||0;
+  if(!date){ showMsg('msg-dine','Choose a date','err'); return; }
+  if(!DATA.dinein[branch])DATA.dinein[branch]={};
+  DATA.dinein[branch][date]=gross;
+  renderAll(); showMsg('msg-dine','Dine-in saved ('+branch+' '+date+')','ok');
+  document.getElementById('dGross').value='';
+};
+document.getElementById('btnAddCanc').onclick=()=>{
+  const branch=document.getElementById('cBranch').value, plat=document.getElementById('cPlat').value;
+  const date=document.getElementById('cDate').value;
+  const count=Math.round(+document.getElementById('cCount').value)||0;
+  const ref=+document.getElementById('cRef').value||0;
+  if(!date){ showMsg('msg-cancel','Choose a date','err'); return; }
+  if(plat.toLowerCase()==='dinein'){ if(!DATA.dinein[branch])DATA.dinein[branch]={}; }
+  else{
+    if(!DATA.sales[branch])DATA.sales[branch]={};
+    if(!DATA.sales[branch][plat])DATA.sales[branch][plat]={};
+    const cur=DATA.sales[branch][plat][date]||{gross:0,orders:0,cancelled:0,refunded:0};
+    cur.cancelled=count; cur.refunded=ref;
+    DATA.sales[branch][plat][date]=cur;
+  }
+  refreshEntries(); renderAll(); showMsg('msg-cancel','Cancellation updated','ok');
+  ['cCount','cRef'].forEach(id=>document.getElementById(id).value='');
+};
+
+/* ---- campaigns ---- */
+let cid=100;
+document.getElementById('btnAddCamp').onclick=()=>{
+  const platform=document.getElementById('gPlat').value;
+  const branch=document.getElementById('gBranch').value;
+  const name=document.getElementById('gName').value.trim();
+  const start=document.getElementById('gStart').value;
+  const end=document.getElementById('gEnd').value||null;
+  const code=document.getElementById('gCode').value.trim()||'';
+  const spend=+document.getElementById('gSpend').value||0;
+  const sales=+document.getElementById('gSales').value||0;
+  if(!name){ showMsg('msg-campaign','Enter a campaign name','err'); return; }
+  if(!start){ showMsg('msg-campaign','Enter a start date','err'); return; }
+  DATA.campaigns.push({id:++cid,platform,branch,start,end:end||null,name,code,spend,sales,active:true});
+  renderCampaigns(); showMsg('msg-campaign','Campaign added: '+name,'ok');
+  ['gName','gStart','gEnd','gCode','gSpend','gSales'].forEach(id=>document.getElementById(id).value='');
+};
+document.getElementById('btnDeactivateAllOld').onclick=()=>{
+  const today=new Date().toISOString().slice(0,10);
+  let n=0; DATA.campaigns.forEach(c=>{ if(c.active!==false && c.end && c.end<today){ c.active=false; n++; } });
+  renderCampaigns(); showMsg('msg-campaign', n? 'Deactivated '+n+' ended campaign(s).':'No ended campaigns to deactivate.','ok');
+};
+document.getElementById('btnClearCamp').onclick=()=>{
+  DATA.campaigns=[];
+  renderCampaigns(); showMsg('msg-campaign','All campaigns removed.','ok');
+};
+/* ---- discounts ---- */
+let did=100;
+document.getElementById('btnAddDisc').onclick=()=>{
+  const name=document.getElementById('dName').value.trim();
+  const platform=document.getElementById('dPlat').value;
+  const branch=document.getElementById('discBranch').value;
+  const type=document.getElementById('dType').value;
+  const value=+document.getElementById('dValue').value||0;
+  const start=document.getElementById('dStart').value;
+  const end=document.getElementById('dEnd').value||null;
+  const sales=+document.getElementById('dSales').value||0;
+  if(!name){ showMsg('msg-discount','Enter a discount name','err'); return; }
+  if(!start){ showMsg('msg-discount','Enter a start date','err'); return; }
+  DATA.discounts.push({id:++did,name,platform,branch,type,value,start,end:end||null,sales,active:true});
+  renderDiscounts(); showMsg('msg-discount','Discount added: '+name,'ok');
+  ['dName','dValue','dStart','dEnd','dSales'].forEach(id=>document.getElementById(id).value='');
+};
+document.getElementById('btnClearDisc').onclick=()=>{
+  DATA.discounts=[];
+  renderDiscounts(); showMsg('msg-discount','All discounts removed.','ok');
+};
+document.getElementById('btnExportSales').onclick=()=>{
+  let csv='date,branch,platform,gross,orders,cancelled,refunded\n';
+  const rows=allRows();
+  BRANCHES.forEach(b=>{ if(!DATA.dinein[b])return; Object.keys(DATA.dinein[b]).forEach(d=>{csv+=`${d},${b},dinein,${DATA.dinein[b][d]},0,0,0\n`;}); });
+  rows.forEach(r=>csv+=`${r.date},${r.branch},${r.platform},${r.gross},${r.orders},${r.cancelled},${r.refunded}\n`);
+  download('kellys-cajun-grill-sales.csv',csv);
+  document.getElementById('exportPreview').textContent=csv;
+};
+document.getElementById('btnExportCamp').onclick=()=>{
+  let csv='platform,branch,start,end,name,code,spend,sales,active\n';
+  DATA.campaigns.forEach(c=>csv+=`${c.platform},${c.branch},${c.start},${c.end||''},${c.name},${c.code||''},${c.spend},${c.sales||0},${c.active===false?0:1}\n`);
+  download('kellys-cajun-grill-campaigns.csv',csv);
+  document.getElementById('exportPreview').textContent=csv;
+};
+document.getElementById('btnExportDisc').onclick=()=>{
+  let csv='name,platform,branch,type,value,start,end,sales,active\n';
+  DATA.discounts.forEach(d=>csv+=`${d.name},${d.platform},${d.branch},${d.type},${d.value},${d.start},${d.end||''},${d.sales||0},${d.active===false?0:1}\n`);
+  download('kellys-cajun-grill-discounts.csv',csv);
+  document.getElementById('exportPreview').textContent=csv;
+};
+function download(name,content,type){type=type||'text/csv';
+  const blob=new Blob([content],{type}); const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+
+/* ---- init ---- */
+seed();
+state.from=dmin(); state.to=dmax();
+document.getElementById('from').value=state.from; document.getElementById('to').value=state.to;
+DATA.meta.generated=new Date().toISOString().slice(0,10);
+document.getElementById('m-period').textContent=state.from+' to '+state.to;
+document.getElementById('m-gen').textContent=DATA.meta.generated;
+document.getElementById('m-cur').textContent=DATA.meta.currency;
+document.getElementById('foot').innerHTML="Kelly's Cajun Grill · Sales & campaign dashboard — Dubai Mall, Mall of the Emirates, DCC. Figures in AED. Use the Update section to import CSV or add/edit campaigns and discounts.";
+buildBranchChips();
+refreshEntries();
+renderAll();
+</script>
+</body>
+</html>
